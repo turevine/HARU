@@ -30,7 +30,7 @@ export default function WeekView({
         </div>
         {diff !== 0
           ? <button className="nav-today" onClick={() => setAnchor(today)}>오늘로</button>
-          : <span className="muted">요일을 눌러 브리핑</span>}
+          : <span className="muted nav-hint">요일을 눌러 브리핑</span>}
       </div>
       <div className="week-grid">
         {week.map((d) => {

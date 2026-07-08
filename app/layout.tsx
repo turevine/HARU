@@ -22,7 +22,13 @@ export const metadata: Metadata = {
     "날씨와 스케줄을 한 화면에서. 말로 정리하고, 밤에는 전체화면 브리핑으로 하루를 마무리하는 개인 대시보드.",
 };
 
-export const viewport: Viewport = { themeColor: "#ffffff" };
+export const viewport: Viewport = {
+  themeColor: "#ffffff",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false, // 폰에서 핀치 확대 방지
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

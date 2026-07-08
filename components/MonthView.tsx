@@ -22,7 +22,7 @@ export default function MonthView({ onOpenDay }: { onOpenDay: (date: string) => 
         </div>
         {diff !== 0
           ? <button className="nav-today" onClick={() => setAnchor(today)}>오늘로</button>
-          : <span className="muted">날짜를 눌러 브리핑</span>}
+          : <span className="muted nav-hint">날짜를 눌러 브리핑</span>}
       </div>
       <div className="cal">
         {DOW.map((d) => <div key={d} className="dow">{d}</div>)}
