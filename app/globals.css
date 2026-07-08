@@ -568,6 +568,7 @@ h1, h2, h3,
 }
 .fab:hover { transform: translateY(-2px); }
 .fab .orb { width: 13px; height: 13px; margin: 0; }
+.fab .fab-ic { color: var(--accent); }
 .fab.hidden { opacity: 0; pointer-events: none; transform: scale(0.5); }
 .chat {
   position: fixed;
