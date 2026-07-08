@@ -1,0 +1,27 @@
+{
+  "name": "haru",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3007",
+    "build": "next build",
+    "start": "next start --port 3007"
+  },
+  "dependencies": {
+    "@ai-sdk/google": "^4.0.9",
+    "@ai-sdk/groq": "^4.0.5",
+    "@supabase/supabase-js": "^2.110.1",
+    "ai": "^7.0.17",
+    "next": "^15.3.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^4.4.3",
+    "zustand": "^5.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5"
+  }
+}
