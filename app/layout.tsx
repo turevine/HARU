@@ -20,6 +20,8 @@ export const metadata: Metadata = {
   title: "하루 — 나의 대시보드",
   description:
     "날씨와 스케줄을 한 화면에서. 말로 정리하고, 밤에는 전체화면 브리핑으로 하루를 마무리하는 개인 대시보드.",
+  // 홈화면/독에 추가 시 독립 앱처럼 (상단 브라우저 UI 최소화)
+  appleWebApp: { capable: true, title: "하루", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
