@@ -261,8 +261,9 @@ h1, h2, h3,
 .card-head h2 { font-size: 17px; letter-spacing: -0.01em; }
 .muted { color: var(--ink-soft); font-size: 13px; font-weight: 500; }
 .chip-ai { border: 1px solid var(--line); border-radius: 4px; padding: 3px 9px; font-weight: 700; }
-.today-grid { display: grid; grid-template-columns: 1fr; gap: var(--gap); }
-@media (min-width: 900px) { .today-grid { grid-template-columns: 1.7fr 1fr; } }
+/* minmax(0, …) — 트랙이 콘텐츠 min-content 아래로 줄어들 수 있게 해야 좁은 폰에서 카드가 오른쪽으로 안 튀어나간다 */
+.today-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+@media (min-width: 900px) { .today-grid { grid-template-columns: minmax(0, 1.7fr) 1fr; } }
 .rail { display: flex; flex-direction: column; gap: var(--gap); }
 @media (max-width: 899px) { .rail { display: none; } }
 
@@ -946,3 +947,103 @@ button.tm-time:hover { background: var(--accent-soft); border-color: var(--accen
     transform: none !important;
   }
 }
+
+/* ─────────────────────────────────────────────
+ * 수동 컨트롤 (manual-controls) — AI 없이 직접 조작
+ * ───────────────────────────────────────────── */
+
+/* 공용 add-row: 오늘 일정 / 보관함 항목 직접 추가 */
+.addrow { display: flex; gap: 8px; margin-bottom: 14px; align-items: center; }
+.addrow-title { flex: 1; min-width: 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14.5px; color: var(--ink); font-family: inherit; }
+.addrow-title:focus { outline: none; border-color: var(--accent); }
+.addrow-time { flex: none; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 8px; font-size: 13px; color: var(--ink); font-family: inherit; }
+.addrow-time:focus, .addrow-folder:focus { outline: none; border-color: var(--accent); }
+.addrow-folder { flex: none; max-width: 120px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 8px; font-size: 13px; color: var(--ink); font-family: inherit; }
+.addrow-go { flex: none; background: var(--ink); color: #fff; border: none; border-radius: 10px; width: 40px; height: 40px; font-size: 20px; font-weight: 700; line-height: 1; }
+.addrow-go:disabled { opacity: 0.35; }
+
+/* 보관함 비우기 + 항목별 미니 액션 */
+.ib-clear { background: transparent; border: 1px solid var(--line); border-radius: 6px; color: var(--ink-soft); font-size: 12px; font-weight: 700; padding: 4px 10px; }
+.ib-clear:hover { background: var(--surface-2); }
+.ib-clear.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+.ib-mini { background: transparent; border: none; font-size: 13px; padding: 2px 4px; line-height: 1; opacity: 0.7; }
+.ib-mini:hover { opacity: 1; }
+.ib-mini.del { color: var(--danger); font-weight: 700; }
+.ib-sched { display: flex; align-items: center; gap: 8px; padding: 8px 4px 12px; flex-wrap: wrap; }
+.ib-sched input { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; font-size: 13px; color: var(--ink); font-family: inherit; }
+.ib-sched input:focus { outline: none; border-color: var(--accent); }
+.ib-sched-go { background: var(--ink); color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-size: 12.5px; font-weight: 700; }
+.ib-sched-x { background: transparent; border: 1px solid var(--line); border-radius: 8px; color: var(--ink-soft); padding: 6px 9px; font-size: 12px; }
+
+/* 일정 상세 — 수동 편집기 */
+.td-title-edit { flex: 1; min-width: 0; background: transparent; border: none; border-bottom: 1px solid transparent; font-family: var(--serif); font-size: 22px; letter-spacing: -0.02em; color: var(--ink); padding: 2px 0; }
+.td-title-edit:focus { outline: none; border-bottom-color: var(--accent); }
+.td-title-edit.done { color: var(--ink-soft); text-decoration: line-through; text-decoration-color: var(--line); }
+.td-fields { display: flex; gap: 10px; margin: 4px 0 16px; flex-wrap: wrap; }
+.td-field { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.td-field > span { font-size: 12px; font-weight: 700; color: var(--ink-soft); letter-spacing: 0.03em; }
+.td-field input { background: transparent; border: none; font-size: 14px; color: var(--ink); font-family: inherit; }
+.td-field input:focus { outline: none; }
+.td-clear { background: transparent; border: none; color: var(--faint); font-size: 12px; padding: 0 2px; }
+.td-clear:hover { color: var(--danger); }
+.td-note-edit { width: 100%; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14.5px; line-height: 1.6; color: var(--ink); font-family: inherit; resize: vertical; margin: 4px 0 4px; }
+.td-note-edit:focus { outline: none; border-color: var(--accent); }
+.subdel { margin-left: auto; background: transparent; border: none; color: var(--faint); font-size: 12px; padding: 2px 4px; }
+.subdel:hover { color: var(--danger); }
+.td-subadd { display: flex; gap: 8px; margin-top: 8px; }
+.td-subadd input { flex: 1; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; font-size: 13.5px; color: var(--ink); font-family: inherit; }
+.td-subadd input:focus { outline: none; border-color: var(--accent); }
+.td-subadd button { flex: none; background: var(--ink); color: #fff; border: none; border-radius: 8px; width: 36px; font-size: 17px; font-weight: 700; }
+.td-subadd button:disabled { opacity: 0.35; }
+.td-warn { font-size: 12.5px; color: var(--danger); margin: 12px 0 -4px; }
+.td-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.td-act { background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; color: var(--ink); font-size: 13px; font-weight: 600; padding: 8px 12px; }
+.td-act:hover { background: var(--paper); border-color: var(--accent); }
+.td-act.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+.td-act.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, var(--line)); }
+.td-act.danger:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+/* 올해의 목표 — 편집 */
+.goal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.goal-edit-btn { background: transparent; border: 1px solid var(--line); border-radius: 6px; color: var(--ink-soft); width: 26px; height: 26px; font-size: 13px; line-height: 1; flex: none; }
+.goal-edit-btn:hover { background: var(--surface-2); border-color: var(--accent); color: var(--accent-ink); }
+.goal-edit-text { width: 100%; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-family: var(--serif); font-size: 16px; color: var(--ink); resize: vertical; margin: 8px 0; }
+.goal-edit-text:focus { outline: none; border-color: var(--accent); }
+.goal-edit-steps { display: flex; flex-direction: column; gap: 6px; }
+.goal-edit-step { display: flex; align-items: center; gap: 6px; }
+.goal-edit-step input { flex: 1; min-width: 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 13.5px; color: var(--ink); font-family: inherit; }
+.goal-edit-step input:focus { outline: none; border-color: var(--accent); }
+.gs-del { background: transparent; border: none; color: var(--faint); font-size: 12px; padding: 4px 6px; flex: none; }
+.gs-del:hover { color: var(--danger); }
+.gs-add { align-self: flex-start; background: transparent; border: 1px dashed var(--line); border-radius: 8px; color: var(--ink-soft); font-size: 12.5px; font-weight: 600; padding: 6px 10px; margin-top: 2px; }
+.gs-add:hover { border-color: var(--accent); color: var(--accent-ink); }
+.goal-edit-actions { display: flex; gap: 8px; margin-top: 12px; }
+.gs-save { background: var(--ink); color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-size: 13px; font-weight: 700; }
+.gs-cancel { background: transparent; border: 1px solid var(--line); border-radius: 8px; color: var(--ink-soft); padding: 8px 14px; font-size: 13px; font-weight: 600; }
+
+/* 날씨 — 도시 추가·삭제 */
+.wx-card { position: relative; }
+.wx-del { position: absolute; top: 6px; right: 8px; background: transparent; border: none; color: var(--faint); font-size: 12px; padding: 3px 6px; line-height: 1; z-index: 2; }
+.wx-del:hover { color: var(--danger); }
+.wx-add { display: flex; gap: 8px; margin-top: 10px; padding: 0 2px; }
+.wx-add-input { flex: 1; min-width: 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; font-size: 14px; color: var(--ink); font-family: inherit; }
+.wx-add-input:focus { outline: none; border-color: var(--accent); }
+.wx-add-go { flex: none; background: var(--ink); color: #fff; border: none; border-radius: 9px; padding: 9px 16px; font-size: 13px; font-weight: 700; }
+.wx-add-go:disabled { opacity: 0.4; }
+.wx-add-err { font-size: 12px; color: var(--danger); margin: 6px 2px 0; }
+
+/* 보관함 항목 제목 인라인 편집 */
+.ib-edit { flex: 1; min-width: 0; background: var(--surface-2); border: 1px solid var(--accent); border-radius: 8px; padding: 6px 10px; font-size: 15px; font-weight: 600; color: var(--ink); font-family: inherit; }
+.ib-edit:focus { outline: none; }
+
+/* 오늘 탭 날짜 네비게이션 (어제/내일/N일 전·후) */
+.card-head.daybar { align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+.day-nav { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto; }
+.day-arrow { width: 32px; height: 32px; flex: none; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; color: var(--ink-soft); font-size: 17px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.day-arrow:hover { background: var(--paper); border-color: var(--accent); color: var(--accent-ink); }
+.day-label { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 0 4px; }
+.day-label h2 { font-size: 17px; letter-spacing: -0.01em; white-space: nowrap; }
+.day-label .muted { font-size: 12px; }
+.day-right { display: flex; align-items: center; gap: 10px; flex: none; }
+.day-today { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 20px; color: var(--accent-ink); font-size: 12px; font-weight: 700; padding: 4px 12px; }
+.day-today:hover { background: var(--accent); color: #fff; }

@@ -16,6 +16,7 @@ export default function ChatFab({ hidden }: { hidden?: boolean }) {
   const addTask = useHaru((s) => s.addTask);
   const addInboxItem = useHaru((s) => s.addInboxItem);
   const deleteInboxByTitle = useHaru((s) => s.deleteInboxByTitle);
+  const renameInboxByTitle = useHaru((s) => s.renameInboxByTitle);
   const completeInboxByTitle = useHaru((s) => s.completeInboxByTitle);
   const scheduleInboxByTitle = useHaru((s) => s.scheduleInboxByTitle);
   const clearInbox = useHaru((s) => s.clearInbox);
@@ -102,6 +103,8 @@ export default function ChatFab({ hidden }: { hidden?: boolean }) {
         return null;
       case "deleteInbox":
         return deleteInboxByTitle(a.match) ? null : "보관함에서 그 항목을 못 찾았어요.";
+      case "renameInbox":
+        return renameInboxByTitle(a.match, a.title) ? null : "이름을 바꿀 보관함 항목을 못 찾았어요.";
       case "completeInbox":
         return completeInboxByTitle(a.match) ? null : "보관함에서 그 항목을 못 찾았어요.";
       case "scheduleInbox":

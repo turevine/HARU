@@ -7,6 +7,11 @@ export function pad(n: number): string {
   return (n < 10 ? "0" : "") + n;
 }
 
+/** 지금 시각을 "HH:mm"으로 (보관함 완료 시 완료 시각 기록용 등) */
+export function nowHHmm(d: Date = new Date()): string {
+  return pad(d.getHours()) + ":" + pad(d.getMinutes());
+}
+
 /** "HH:mm" → 분. 시간 미정("")은 정렬 시 맨 뒤로 */
 export function toMin(t: string): number {
   if (!t) return 24 * 60 + 1;

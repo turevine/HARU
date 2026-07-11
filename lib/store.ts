@@ -7,6 +7,7 @@ import {
   dbLoadAll, dbUpdateProfile, dbUpsertInbox, dbUpsertTask,
 } from "./db";
 import { addDays, todayStr } from "./dates";
+import { nowHHmm } from "./time";
 import type { AiModel, City, DayEvent, FolderKey, InboxItem, SubItem, Task } from "./types";
 
 /* ────────────────────────────────────────────────────────────────
@@ -61,6 +62,16 @@ type HaruStore = {
   addTask: (title: string, date: string, time: string) => void;
   removeTask: (id: string) => void;
   setTaskTime: (id: string, time: string) => void;
+  /** id로 시간·날짜 이동 (수동 편집) — 있는 값만 반영 */
+  moveTask: (id: string, time?: string, date?: string) => void;
+  /** id로 제목 편집 (수동) */
+  renameTask: (id: string, title: string) => void;
+  /** id로 상세 설명 설정 (수동) */
+  setNote: (id: string, note: string) => void;
+  /** id로 하위 체크리스트 한 줄 추가 (수동) */
+  addSubTask: (id: string, title: string) => void;
+  /** id로 하위 체크리스트 한 줄 삭제 (수동) */
+  removeSubTask: (id: string, subId: string) => void;
   deleteTaskByTitle: (match: string) => boolean;
   /** 제목 매칭으로 시간/날짜 이동 (AI 전용) — 있는 값만 반영 */
   moveTaskByTitle: (match: string, time?: string, date?: string) => boolean;
@@ -87,12 +98,20 @@ type HaruStore = {
   addTomorrow: (title: string, time: string) => void;
   addInboxItem: (title: string, folder?: FolderKey) => void;
   removeInboxItem: (id: string) => void;
+  /** 보관함 항목 제목 편집(수동) — 편집 시 폴더 자동 재분류 */
+  renameInboxItem: (id: string, title: string) => void;
+  /** 제목 매칭으로 보관함 항목 제목 편집(AI) — 편집 시 폴더 자동 재분류 */
+  renameInboxByTitle: (match: string, title: string) => boolean;
+  /** 보관함 항목 완료 — 오늘 날짜·현재 시각의 완료 일정으로 기록하고 보관함에서 제거 */
+  completeInboxItem: (id: string) => void;
   /** 제목 매칭으로 보관함 항목 삭제 (AI 전용) */
   deleteInboxByTitle: (match: string) => boolean;
-  /** 제목 매칭으로 보관함 항목 완료(완료함으로) (AI 전용) */
+  /** 제목 매칭으로 보관함 항목 완료 (AI 전용) — 오늘 완료 일정으로 기록 */
   completeInboxByTitle: (match: string) => boolean;
   /** 보관함 항목을 날짜·시간이 있는 일정으로 배치 + 보관함에서 제거 (AI 전용) — 하위항목 승계 */
   scheduleInboxByTitle: (match: string, date: string, time: string) => boolean;
+  /** id로 보관함 항목을 일정으로 배치 (수동) — 하위항목 승계 */
+  scheduleInbox: (id: string, date: string, time: string) => void;
   /** 보관함 전체 비우기 (AI 전용) — 삭제한 개수 반환 */
   clearInbox: () => number;
   toggleSub: (itemId: string, subId: string) => void;
@@ -247,6 +266,53 @@ export const useHaru = create<HaruStore>()((set, get) => {
       syncTask(id);
     },
 
+    moveTask(id, time, date) {
+      const task = get().tasks.find((x) => x.id === id);
+      if (!task) return;
+      const newTime = time ?? task.time;
+      const newDate = date ?? task.date;
+      if (newTime === task.time && newDate === task.date) return;
+      set((s) => ({ tasks: s.tasks.map((x) => (x.id === id ? { ...x, time: newTime, date: newDate } : x)) }));
+      syncTask(id);
+      const changedTime = newTime !== task.time;
+      get().log({ type: "move", title: task.title, from: task.time || "미정", to: changedTime ? (newTime || "미정") : newDate });
+    },
+
+    renameTask(id, title) {
+      const next = title.trim();
+      if (!next) return;
+      set((s) => ({ tasks: s.tasks.map((x) => (x.id === id ? { ...x, title: next } : x)) }));
+      syncTask(id);
+    },
+
+    setNote(id, note) {
+      set((s) => ({ tasks: s.tasks.map((x) => (x.id === id ? { ...x, note } : x)) }));
+      syncTask(id);
+    },
+
+    addSubTask(id, title) {
+      const next = title.trim();
+      if (!next) return;
+      const sub: SubItem = { id: uid(), title: next, done: false };
+      set((s) => ({
+        tasks: s.tasks.map((x) => (x.id === id ? { ...x, sub: [...x.sub, sub], done: false } : x)),
+      }));
+      syncTask(id);
+    },
+
+    removeSubTask(id, subId) {
+      set((s) => ({
+        tasks: s.tasks.map((x) => {
+          if (x.id !== id) return x;
+          const sub = x.sub.filter((sb) => sb.id !== subId);
+          // 남은 하위가 모두 완료면 부모도 완료 반영 (일관성)
+          const done = sub.length > 0 ? sub.every((sb) => sb.done) : x.done;
+          return { ...x, sub, done };
+        }),
+      }));
+      syncTask(id);
+    },
+
     deleteTaskByTitle(match) {
       const task = findTask(get().tasks, match);
       if (!task) return false;
@@ -391,6 +457,43 @@ export const useHaru = create<HaruStore>()((set, get) => {
       dbDeleteInbox(id, get().userId);
     },
 
+    renameInboxItem(id, title) {
+      const next = title.trim();
+      if (!next) return;
+      // 제목을 바꾸면 폴더도 자동 재분류(folderOf) — 규칙 기반 자동 분류
+      set((s) => ({
+        inbox: s.inbox.map((x) => (x.id === id ? { ...x, title: next, folder: folderOf(next) } : x)),
+      }));
+      syncInbox(id);
+    },
+
+    renameInboxByTitle(match, title) {
+      const item = findInbox(get().inbox, match);
+      if (!item) return false;
+      get().renameInboxItem(item.id, title);
+      return true;
+    },
+
+    completeInboxItem(id) {
+      const item = get().inbox.find((x) => x.id === id);
+      if (!item) return;
+      // 보관함 항목을 '오늘' 날짜·현재 시각에 '완료된' 일정으로 남긴다.
+      // → 오늘 타임라인·그날 마무리에 "몇 시에 완료" 흔적이 뜬다(성취 기록).
+      const today = todayStr();
+      const time = nowHHmm();
+      const task = T(time, item.title, today, {
+        done: true,
+        sub: item.sub.map((sb) => ({ ...sb, done: true })),
+      });
+      set((s) => ({
+        tasks: [...s.tasks, task],
+        inbox: s.inbox.filter((x) => x.id !== id),
+      }));
+      dbUpsertTask(task, get().userId);
+      dbDeleteInbox(id, get().userId);
+      get().log({ type: "check", title: item.title });
+    },
+
     deleteInboxByTitle(match) {
       const item = findInbox(get().inbox, match);
       if (!item) return false;
@@ -401,7 +504,7 @@ export const useHaru = create<HaruStore>()((set, get) => {
     completeInboxByTitle(match) {
       const item = findInbox(get().inbox, match);
       if (!item) return false;
-      get().removeInboxItem(item.id); // 완료함 폐지 — 완료 = 목록에서 정리(삭제)
+      get().completeInboxItem(item.id); // 완료 = 오늘 완료 일정으로 기록 후 보관함에서 정리
       return true;
     },
 
@@ -420,6 +523,19 @@ export const useHaru = create<HaruStore>()((set, get) => {
       return true;
     },
 
+    scheduleInbox(id, date, time) {
+      const item = get().inbox.find((x) => x.id === id);
+      if (!item) return;
+      const task = T(time, item.title, date, { sub: item.sub });
+      set((s) => ({
+        tasks: [...s.tasks, task],
+        inbox: s.inbox.filter((x) => x.id !== id),
+      }));
+      dbUpsertTask(task, get().userId);
+      dbDeleteInbox(id, get().userId);
+      if (date === todayStr()) get().log({ type: "add", title: item.title, time });
+    },
+
     clearInbox() {
       const ids = get().inbox.map((x) => x.id);
       if (ids.length === 0) return 0;
@@ -432,9 +548,9 @@ export const useHaru = create<HaruStore>()((set, get) => {
       const item = get().inbox.find((x) => x.id === itemId);
       if (!item) return;
       const sub = item.sub.map((x) => (x.id === subId ? { ...x, done: !x.done } : x));
-      // 완료함 폐지 — 하위를 전부 체크하면 항목을 정리(삭제)한다.
+      // 하위를 전부 체크하면 = 완료 → 오늘 완료 일정으로 기록하고 보관함에서 정리한다.
       if (sub.length > 0 && sub.every((x) => x.done)) {
-        get().removeInboxItem(itemId);
+        get().completeInboxItem(itemId);
         return;
       }
       set((s) => ({ inbox: s.inbox.map((x) => (x.id === itemId ? { ...x, sub } : x)) }));

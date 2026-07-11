@@ -5,28 +5,33 @@ import { useNow } from "@/lib/hooks";
 import { useHaru } from "@/lib/store";
 import { sortByTime, toMin } from "@/lib/time";
 
-/** 오늘 타임라인 — 체크 토글, NOW 하이라이트, ★ 메인 지정, 제목 눌러 상세 (spec §3.4) */
+/** 타임라인 — 체크 토글, NOW 하이라이트(오늘만), ★ 메인 지정, 제목 눌러 상세 (spec §3.4) */
 export default function Timeline({
   onMainLimit,
   onOpenTask,
+  date,
 }: {
   onMainLimit: () => void;
   onOpenTask: (id: string) => void;
+  /** 볼 날짜(YYYY-MM-DD) — 없으면 오늘 */
+  date?: string;
 }) {
   const tasks = useHaru((s) => s.tasks);
   const toggleTask = useHaru((s) => s.toggleTask);
   const toggleMain = useHaru((s) => s.toggleMain);
   const now = useNow(30_000);
 
-  const todays = sortByTime(tasks.filter((t) => t.date === todayStr()));
+  const viewDate = date ?? todayStr();
+  const isToday = viewDate === todayStr();
+  const todays = sortByTime(tasks.filter((t) => t.date === viewDate));
   const nowMin = now.getHours() * 60 + now.getMinutes();
-  const current = [...todays]
-    .filter((t) => t.time)
-    .reverse()
-    .find((t) => toMin(t.time) <= nowMin);
+  // NOW 하이라이트는 오늘을 볼 때만 의미가 있다
+  const current = isToday
+    ? [...todays].filter((t) => t.time).reverse().find((t) => toMin(t.time) <= nowMin)
+    : undefined;
 
   if (todays.length === 0) {
-    return <p className="muted">오늘은 일정이 없어요. 비워둔 하루도 좋은 계획이에요.</p>;
+    return <p className="muted">{isToday ? "오늘은" : "이 날은"} 일정이 없어요. 비워둔 하루도 좋은 계획이에요.</p>;
   }
 
   return (
