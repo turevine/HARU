@@ -33,8 +33,16 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // CSS 변수(--font-serif/--font-sans)를 next/font가 주는 실제 패밀리 문자열로 직접 주입.
+  // .variable 클래스 방식은 dev에서 서버 렌더 클래스와 CSS 청크 해시가 어긋나
+  // --font-sans가 비는 문제가 있어(본문 폰트 깨짐), @font-face와 항상 일치하는
+  // style.fontFamily로 바인딩해 확실히 맞춘다.
+  const fontVars = {
+    "--font-serif": serif.style.fontFamily,
+    "--font-sans": sans.style.fontFamily,
+  } as React.CSSProperties;
   return (
-    <html lang="ko" className={`${serif.variable} ${sans.variable}`}>
+    <html lang="ko" style={fontVars}>
       <body>{children}</body>
     </html>
   );

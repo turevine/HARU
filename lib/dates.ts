@@ -51,6 +51,18 @@ export function relLabel(diff: number, unit: "주" | "달"): string {
   return diff < 0 ? `${-diff}${unit} 전` : `${diff}${unit} 후`;
 }
 
+/** 오늘 기준 상대 날짜 레이블 — 0="오늘", ±1="어제/내일", ±2="그저께/모레", 그 외 "N일 전/후" */
+export function relDayLabel(offset: number): string {
+  switch (offset) {
+    case 0: return "오늘";
+    case -1: return "어제";
+    case 1: return "내일";
+    case -2: return "그저께";
+    case 2: return "모레";
+    default: return offset < 0 ? `${-offset}일 전` : `${offset}일 후`;
+  }
+}
+
 /** "7월 7일" */
 export function koreanMonthDay(dateStr: string): string {
   const d = parseDateStr(dateStr);

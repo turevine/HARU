@@ -67,6 +67,8 @@ export type AiAction =
   | { type: "setYearGoalSteps"; steps: string[] }
   /** 보관함 항목 삭제 (inbox — tasks와 별개) */
   | { type: "deleteInbox"; match: string }
+  /** 보관함 항목 제목 편집 — 편집 시 폴더 자동 재분류 */
+  | { type: "renameInbox"; match: string; title: string }
   /** 보관함 항목 완료(완료함으로) */
   | { type: "completeInbox"; match: string }
   /** 보관함 항목을 특정 날짜·시간의 일정으로 배치(보관함에서 빠지고 하위항목 승계) */

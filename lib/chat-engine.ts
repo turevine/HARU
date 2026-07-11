@@ -52,7 +52,7 @@ function systemPrompt(todayStr: string, ctx?: ChatContext): string {
     "   쪼개기(2~5단계)=addSubTasks, 메모=setNote, 올해목표 수정=setYearGoal, 목표단계=setYearGoalSteps,",
     "   날씨 도시=addCity/removeCity. move/delete/check/rename 등의 match는 아래 [일정]에서 고르되,",
     "   match·title에는 '제목 문자열만' 넣어라(날짜·시간·완료여부 같은 앞 항목은 절대 넣지 말 것). 예: '원고 마감'.",
-    "   ★ [보관함] 항목은 [일정]과 다른 데이터다. 보관함 삭제=deleteInbox, 보관함 완료=completeInbox,",
+    "   ★ [보관함] 항목은 [일정]과 다른 데이터다. 보관함 삭제=deleteInbox, 보관함 완료=completeInbox, 보관함 제목수정=renameInbox,",
     "   보관함 '모두/전부' 삭제·비우기=clearInbox(한 번만 호출). 보관함 항목엔 절대 deleteTask를 쓰지 마.",
     "   ★ '보관함의 ○○를 (언제) 몇 시에 넣어/배치해/잡아줘'처럼 보관함 항목에 시간을 정해주는 요청은 scheduleInbox 하나로 처리한다",
     "   (addTask로 새로 만들지 말 것 — 중복된다). match=보관함 제목, time=HH:mm, date=YYYY-MM-DD.",
@@ -156,6 +156,11 @@ export async function runChat(
         description: "보관함 항목 삭제(일정 아님). match=[보관함]의 제목.",
         inputSchema: z.object({ match: z.string() }),
         execute: async ({ match }) => { actions.push({ type: "deleteInbox", match }); return ok(); },
+      }),
+      renameInbox: tool({
+        description: "보관함 항목의 제목을 편집. match=현재 [보관함] 제목, title=새 제목. 제목을 바꾸면 폴더는 자동 재분류된다.",
+        inputSchema: z.object({ match: z.string(), title: z.string() }),
+        execute: async ({ match, title }) => { actions.push({ type: "renameInbox", match, title }); return ok(); },
       }),
       completeInbox: tool({
         description: "보관함 항목을 완료 처리(목록에서 정리·삭제). match=[보관함]의 제목.",
