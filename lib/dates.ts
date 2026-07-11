@@ -6,8 +6,19 @@ export function toDateStr(d: Date): string {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
+// 항상 한국 시간대(KST) 기준으로 "오늘"을 계산한다. 서버(예: Vercel Functions)는
+// UTC로 돌기 때문에 new Date()의 로컬 게터를 쓰면 KST 자정~오전 9시 사이엔 하루
+// 어긋나(어제로) 나온다 — AI가 "오늘" 일정을 어제 날짜에 만드는 버그의 원인. en-CA는
+// "YYYY-MM-DD" 형식을 준다. 클라이언트(브라우저 = KST)에서도 결과는 동일하다.
+const KST_YMD = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Seoul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
 export function todayStr(): string {
-  return toDateStr(new Date());
+  return KST_YMD.format(new Date());
 }
 
 export function parseDateStr(s: string): Date {
