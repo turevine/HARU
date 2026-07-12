@@ -19,7 +19,24 @@ import type { AiModel, City, DayEvent, FolderKey, InboxItem, SubItem, Task } fro
 
 export const MAX_MAIN_PER_DAY = 3;
 
-const uid = () => crypto.randomUUID();
+// crypto.randomUUID는 Safari 15.4 미만·비보안 컨텍스트엔 없어서, 구형 macOS
+// 사파리에서 일정 추가 시 예외가 나 "추가가 안 되는" 증상이 있었다. 없으면
+// getRandomValues 기반, 그것도 없으면 시각+난수로 폴백해 어디서든 동작하게 한다.
+const uid = (): string => {
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+    if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+      const b = crypto.getRandomValues(new Uint8Array(16));
+      b[6] = (b[6] & 0x0f) | 0x40;
+      b[8] = (b[8] & 0x3f) | 0x80;
+      const h = [...b].map((x) => x.toString(16).padStart(2, "0"));
+      return `${h.slice(0, 4).join("")}-${h.slice(4, 6).join("")}-${h.slice(6, 8).join("")}-${h.slice(8, 10).join("")}-${h.slice(10, 16).join("")}`;
+    }
+  } catch {}
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+};
 
 function T(time: string, title: string, date: string, extra: Partial<Task> = {}): Task {
   return { id: uid(), title, date, time, done: false, isMain: false, note: "", sub: [], ...extra };
