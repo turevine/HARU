@@ -30,6 +30,7 @@ export function useWeather(): { list: CityWeatherResult[]; loading: boolean } {
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
+  const [locName, setLocName] = useState("현재 위치");
 
   useEffect(() => {
     const t = setInterval(() => setTick((n) => n + 1), REFRESH_MS);
@@ -40,7 +41,16 @@ export function useWeather(): { list: CityWeatherResult[]; loading: boolean } {
   useEffect(() => {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) return;
     navigator.geolocation.getCurrentPosition(
-      (pos) => setCoords({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        setCoords({ lat, lon });
+        // 좌표 → 지명 (실패해도 "현재 위치" 라벨 유지)
+        fetch(`/api/reverse-geocode?lat=${lat}&lon=${lon}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => { if (d?.name) setLocName(d.name); })
+          .catch(() => {});
+      },
       () => {},
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 10 * 60 * 1000 },
     );
@@ -49,7 +59,7 @@ export function useWeather(): { list: CityWeatherResult[]; loading: boolean } {
   useEffect(() => {
     let alive = true;
     const jobs: Promise<CityWeatherResult>[] = [];
-    if (coords) jobs.push(fetchWeather(coords.lat, coords.lon, CURRENT_LOC_ID, "현재 위치"));
+    if (coords) jobs.push(fetchWeather(coords.lat, coords.lon, CURRENT_LOC_ID, locName));
     for (const c of cities) jobs.push(fetchWeather(c.lat, c.lon, c.id, c.name));
     Promise.all(jobs).then((rs) => {
       if (alive) {
@@ -58,7 +68,7 @@ export function useWeather(): { list: CityWeatherResult[]; loading: boolean } {
       }
     });
     return () => { alive = false; };
-  }, [cities, coords, tick]);
+  }, [cities, coords, locName, tick]);
 
   return { list, loading };
 }
