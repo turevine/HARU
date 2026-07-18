@@ -956,8 +956,7 @@ button.tm-time:hover { background: var(--accent-soft); border-color: var(--accen
 .addrow { display: flex; gap: 8px; margin-bottom: 14px; align-items: center; }
 .addrow-title { flex: 1; min-width: 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14.5px; color: var(--ink); font-family: inherit; }
 .addrow-title:focus { outline: none; border-color: var(--accent); }
-.addrow-time { flex: none; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 8px; font-size: 13px; color: var(--ink); font-family: inherit; }
-.addrow-time:focus, .addrow-folder:focus { outline: none; border-color: var(--accent); }
+.addrow-folder:focus { outline: none; border-color: var(--accent); }
 .addrow-folder { flex: none; max-width: 120px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 8px; font-size: 13px; color: var(--ink); font-family: inherit; }
 .addrow-go { flex: none; background: var(--ink); color: #fff; border: none; border-radius: 10px; width: 40px; height: 40px; font-size: 20px; font-weight: 700; line-height: 1; }
 .addrow-go:disabled { opacity: 0.35; }

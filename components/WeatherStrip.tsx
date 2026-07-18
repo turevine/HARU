@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import WeatherIcon from "@/components/WeatherIcon";
 import { useHaru } from "@/lib/store";
 import type { CityWeatherResult } from "@/lib/types";
+import { CURRENT_LOC_ID } from "@/lib/useWeather";
 
 /** 여러 도시 가로 스와이프(스크롤 스냅) + 도트 + 좌우 버튼 (spec §3.2). 도시 직접 추가·삭제 가능. */
 export default function WeatherStrip({
@@ -59,11 +60,13 @@ export default function WeatherStrip({
         {weather.map((w) =>
           w.error ? (
             <div className="wx-card" key={w.id}>
-              <button className="wx-del" onClick={() => removeCity(w.name)} aria-label={`${w.name} 삭제`} title="도시 삭제">✕</button>
+              {w.id !== CURRENT_LOC_ID && (
+                <button className="wx-del" onClick={() => removeCity(w.name)} aria-label={`${w.name} 삭제`} title="도시 삭제">✕</button>
+              )}
               <div className="wx-lead">
                 <WeatherIcon kind="cloud" />
                 <div>
-                  <div className="wx-city">{w.name}</div>
+                  <div className="wx-city">{w.id === CURRENT_LOC_ID && "📍 "}{w.name}</div>
                   <div className="wx-temp">—</div>
                 </div>
               </div>
@@ -71,11 +74,13 @@ export default function WeatherStrip({
             </div>
           ) : (
             <div className="wx-card" key={w.id}>
-              <button className="wx-del" onClick={() => removeCity(w.name)} aria-label={`${w.name} 삭제`} title="도시 삭제">✕</button>
+              {w.id !== CURRENT_LOC_ID && (
+                <button className="wx-del" onClick={() => removeCity(w.name)} aria-label={`${w.name} 삭제`} title="도시 삭제">✕</button>
+              )}
               <div className="wx-lead">
                 <WeatherIcon kind={w.kind} />
                 <div>
-                  <div className="wx-city">{w.name}</div>
+                  <div className="wx-city">{w.id === CURRENT_LOC_ID && "📍 "}{w.name}</div>
                   <div className="wx-temp">{w.temp}°</div>
                 </div>
               </div>

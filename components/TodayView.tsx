@@ -6,6 +6,7 @@ import Timeline from "@/components/Timeline";
 import WeekMini from "@/components/WeekMini";
 import { addDays, dowOf, koreanMonthDay, relDayLabel, todayStr } from "@/lib/dates";
 import { useHaru } from "@/lib/store";
+import { cleanTitle, parseTime } from "@/lib/time";
 
 function DoneCount({ date }: { date: string }) {
   const tasks = useHaru((s) => s.tasks);
@@ -14,18 +15,20 @@ function DoneCount({ date }: { date: string }) {
   return <span className="muted">{done} / {days.length} 완료</span>;
 }
 
-/** 일정 직접 추가 — 제목(+선택 시간)을 보고 있는 날짜에 추가. 시간 없이도 추가 가능. */
+/** 일정 직접 추가 — 제목을 보고 있는 날짜에 추가. 시간 없이도 추가 가능.
+ *  제목에 "오후 2시 운동하기"처럼 자연어 시간을 적으면 자동으로 시간이 세팅된다. */
 function AddTaskRow({ date }: { date: string }) {
   const addTask = useHaru((s) => s.addTask);
   const [title, setTitle] = useState("");
-  const [time, setTime] = useState("");
 
   const submit = () => {
     const t = title.trim();
     if (!t) return;
-    addTask(t, date, time);
+    // 제목의 자연어 시간을 파싱 ("오후 2시 운동하기" → 14:00 + "운동하기")
+    const parsed = parseTime(t);
+    const finalTitle = parsed ? cleanTitle(t) || t : t;
+    addTask(finalTitle, date, parsed || "");
     setTitle("");
-    setTime("");
   };
 
   return (
@@ -35,15 +38,8 @@ function AddTaskRow({ date }: { date: string }) {
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) submit(); }}
-        placeholder="새 일정 직접 추가…"
+        placeholder="예: 오후 2시 운동하기"
         aria-label="새 일정 제목"
-      />
-      <input
-        className="addrow-time"
-        type="time"
-        value={time}
-        onChange={(e) => setTime(e.target.value)}
-        aria-label="시간 (선택)"
       />
       <button className="addrow-go" onClick={submit} disabled={!title.trim()} aria-label="추가">＋</button>
     </div>
